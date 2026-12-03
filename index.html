@@ -4,15 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>طباعة الفواتير</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=8">
   <style id="page-size"></style>
 </head>
 <body>
   <header class="topbar no-print">
-    <h1>🧾 طباعة الفواتير</h1>
+    <h1><span class="brand-mark" aria-hidden="true"></span>طباعة الفواتير</h1>
     <div class="actions">
       <button id="btn-new" class="secondary">فاتورة جديدة</button>
-      <button id="btn-print" class="primary">🖨️ طباعة</button>
+      <button id="btn-print" class="primary print-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>طباعة</button>
     </div>
   </header>
 
@@ -24,7 +27,7 @@
     <section class="forms">
       <!-- الشركات -->
       <div class="card">
-        <h2>🏢 الشركة</h2>
+        <h2>الشركة</h2>
         <div class="company-bar">
           <select id="company-select" aria-label="اختار الشركة"></select>
           <button id="btn-company-add" class="secondary">+ شركة جديدة</button>
@@ -35,7 +38,7 @@
 
       <!-- معلومات الشركة -->
       <details class="card" id="store-card">
-        <summary>🏪 معلومات الشركة واللوغو</summary>
+        <summary>معلومات الشركة واللوغو</summary>
         <div class="grid">
           <label class="full">اللوغو
             <div class="logo-row">
@@ -57,7 +60,7 @@
 
       <!-- الإعدادات -->
       <details class="card">
-        <summary>⚙️ إعدادات الطباعة والعملة</summary>
+        <summary>إعدادات الطباعة والعملة</summary>
         <div class="grid">
           <label>شكل الفاتورة
             <select data-store="template">
@@ -109,7 +112,7 @@
 
       <!-- المنتجات المحفوظة -->
       <details class="card" id="catalog-card">
-        <summary>📦 المنتجات المحفوظة <span id="catalog-count" class="count"></span></summary>
+        <summary>المنتجات المحفوظة <span id="catalog-count" class="count"></span></summary>
         <form id="catalog-form" class="catalog-form">
           <input id="catalog-name" placeholder="اسم المنتج" required>
           <input id="catalog-price" type="number" inputmode="decimal" min="0" step="any" placeholder="السعر" required>
@@ -123,7 +126,7 @@
 
       <!-- معلومات الفاتورة -->
       <div class="card">
-        <h2>📄 معلومات الفاتورة</h2>
+        <h2>معلومات الفاتورة</h2>
         <div class="grid">
           <label>رقم الفاتورة <input data-inv="number"></label>
           <label>التاريخ والوقت <input data-inv="date" type="datetime-local"></label>
@@ -151,7 +154,7 @@
 
       <!-- منتجات الفاتورة -->
       <div class="card">
-        <h2>🛒 منتجات الفاتورة</h2>
+        <h2>منتجات الفاتورة</h2>
         <div class="items-head">
           <span>المنتج</span><span>الكمية</span><span>السعر</span><span>حسم</span><span>VAT</span><span>المجموع</span><span></span>
         </div>
@@ -165,6 +168,7 @@
     <!-- المعاينة -->
     <aside class="preview-wrap">
       <h2>المعاينة</h2>
+      <div class="printer" aria-hidden="true"><span class="printer-led"></span></div>
       <div class="paper-shadow">
         <div id="receipt" class="receipt"></div>
       </div>
@@ -174,6 +178,6 @@
   <!-- نسخة الطباعة -->
   <div id="print-area" class="print-only receipt"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
