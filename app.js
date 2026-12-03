@@ -182,7 +182,8 @@ function totals() {
 
   let net = subtotal - discount;
   let total = inclusive ? net : net * (1 + k);
-  if (roundTo > 0 && total > 0) {
+  // التدوير بس اذا الإجمالي أكبر من رقم التدوير، حتى ما يصفّر فاتورة صغيرة (متل 47$ مع تدوير 10,000)
+  if (roundTo > 0 && total >= roundTo) {
     const rounded = Math.floor(total / roundTo) * roundTo;
     // فرق التدوير بينزاد عالخصم، قبل الضريبة
     discount += inclusive ? total - rounded : (total - rounded) / (1 + k);
