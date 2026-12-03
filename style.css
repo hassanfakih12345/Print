@@ -218,6 +218,8 @@ button.armed { background: var(--danger) !important; color: #fff !important; }
 .receipt .en .head { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; }
 .receipt .en .head-logo { width: 22%; max-height: 25mm; object-fit: contain; filter: grayscale(1) contrast(1.4); }
 .receipt .en .head-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
+/* بلا لوغو: معلومات الشركة بالنص */
+.receipt .en .head.no-logo .head-info { text-align: center; align-items: center; }
 .receipt .en .store-name { font-size: 1.3em; }
 .receipt .en > div { margin-bottom: .6mm; }
 .receipt .en .items-table { margin-top: 1.5mm; border-top: 1px solid #000; border-bottom: 1px solid #000; }

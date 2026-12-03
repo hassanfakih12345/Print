@@ -578,7 +578,7 @@ function receiptEnglish() {
 
   return `
     <div class="en">
-      <div class="head">
+      <div class="head${store.logo ? '' : ' no-logo'}">
         ${store.logo ? `<img class="head-logo" src="${store.logo}" alt="">` : ''}
         <div class="head-info">
           ${store.name ? `<div class="store-name">${escapeHtml(store.name)}</div>` : ''}
