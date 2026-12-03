@@ -409,18 +409,7 @@ button.armed { background: var(--danger) !important; color: #fff !important; bor
 .receipt .en .total-qty { flex: 0 0 35%; font-size: .9em; }
 .receipt .en .totals td { padding: .5mm 0; border: none; }
 .receipt .en .totals table { flex: 1; }
-.receipt .en .net {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  margin: 1mm 0 2mm;
-  padding: 1.8mm 2mm;
-  background: var(--ink);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.25em;
-  letter-spacing: .03em;
-}
+.receipt .en .net-row td { font-weight: 700; border-top: 1px solid var(--ink); padding-top: 1mm; }
 .receipt .en .stars { border-top: 2px dotted var(--ink); margin: 2mm 0; }
 
 .print-only { display: none; }
