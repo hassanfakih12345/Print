@@ -270,5 +270,7 @@ button.armed { background: var(--danger) !important; color: #fff !important; }
   body { background: #fff; }
   .no-print { display: none !important; }
   .print-only { display: block; }
-  .print-only.receipt { padding: 0 1mm; }
+  html, body { margin: 0; padding: 0; }
+  /* الفاتورة بتاخد عرض الصفحة كلو، حتى لو الدرايفر عطى ورقة أصغر */
+  .print-only.receipt { width: auto; max-width: 100%; padding: 0 1mm; overflow: hidden; }
 }

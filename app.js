@@ -617,7 +617,8 @@ function receiptEnglish() {
 function render() {
   const store = company();
   const html = receiptHtml();
-  const width = `${store.paper}mm`;
+  // عرض الطباعة الفعلي: رول 80 مم بيطبع 72 مم، ورول 58 مم بيطبع 48 مم
+  const width = store.paper === '58' ? '48mm' : '72mm';
   const fontSize = `${store.fontSize}px`;
 
   for (const id of ['receipt', 'print-area']) {
