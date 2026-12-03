@@ -339,49 +339,89 @@ button.armed { background: var(--danger) !important; color: #fff !important; bor
   padding-bottom: calc(3mm + 6px);
 }
 
-/* ===== الفاتورة نفسها (معاينة + طباعة) ===== */
+/* ===== الفاتورة نفسها (معاينة + طباعة) =====
+   ورق حراري: أسود عأبيض بس، خط سميك شوي لأن الطابعة بتطبع فاتح، والأرقام بعرض ثابت لتصفّ تحت بعض */
 .receipt {
-  --w: 80mm;
+  --w: 72mm;
+  --ink: #000;
   width: var(--w);
-  padding: 3mm;
-  color: #000;
-  font-family: Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  padding: 4mm 3mm;
+  color: var(--ink);
+  font-family: "IBM Plex Sans Arabic", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
   font-size: 12px;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .receipt .center { text-align: center; }
-.receipt .logo { display: block; max-width: 70%; max-height: 30mm; margin: 0 auto 2mm; filter: grayscale(1) contrast(1.4); }
-.receipt .store-name { font-size: 1.35em; font-weight: 700; }
-.receipt .sep { border: none; border-top: 1px dashed #000; margin: 2mm 0; }
+.receipt .logo { display: block; max-width: 60%; max-height: 28mm; margin: 0 auto 2.5mm; filter: grayscale(1) contrast(1.5); }
+.receipt .store-name { font-size: 1.45em; font-weight: 700; letter-spacing: .02em; line-height: 1.2; margin-bottom: 1mm; }
+.receipt .sep { border: none; border-top: 1.5px dashed var(--ink); margin: 2.5mm 0; }
 .receipt .row { display: flex; justify-content: space-between; gap: 4px; }
 .receipt table { width: 100%; border-collapse: collapse; }
-.receipt th { font-weight: 700; border-bottom: 1px solid #000; padding: 1mm 0; text-align: right; }
-.receipt td { padding: .8mm 0; vertical-align: top; text-align: right; }
+.receipt th {
+  font-size: .82em;
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--ink);
+  padding: 0 0 1mm;
+  text-align: right;
+}
+.receipt td { padding: 1.2mm 0; vertical-align: top; text-align: right; }
+.receipt tbody tr + tr td { border-top: 1px dotted var(--ink); }
 .receipt .num { text-align: left; white-space: nowrap; }
 .receipt th.num, .receipt td.num { padding-inline-start: 1.5mm; }
 /* النص الإنكليزي جوا الفاتورة العربية ما بتنقلب نقاطو */
 .receipt .center > div, .receipt td, .receipt .muted, .receipt .row span { unicode-bidi: plaintext; }
-.receipt .total { font-size: 1.3em; font-weight: 700; }
-.receipt .muted { font-size: .9em; }
+/* الإجمالي: شريط أسود والكتابة بيضا */
+.receipt .row.total {
+  margin: 1.5mm 0;
+  padding: 1.5mm 2mm;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.receipt .muted { font-size: .88em; }
 
 /* الشكل الإنكليزي */
-.receipt .en .head { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; }
-.receipt .en .head-logo { width: 22%; max-height: 25mm; object-fit: contain; filter: grayscale(1) contrast(1.4); }
-.receipt .en .head-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
+.receipt .en { line-height: 1.35; }
+.receipt .en .head { display: flex; align-items: center; gap: 3mm; padding-bottom: 2.5mm; margin-bottom: 2mm; border-bottom: 1.5px solid var(--ink); }
+.receipt .en .head-logo { width: 22%; max-height: 25mm; object-fit: contain; filter: grayscale(1) contrast(1.5); }
+.receipt .en .head-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6mm; font-size: .95em; }
 /* بلا لوغو: معلومات الشركة بالنص */
 .receipt .en .head.no-logo .head-info { text-align: center; align-items: center; }
-.receipt .en .store-name { font-size: 1.3em; }
-.receipt .en > div { margin-bottom: .6mm; }
-.receipt .en .items-table { margin-top: 1.5mm; border-top: 1px solid #000; border-bottom: 1px solid #000; }
-.receipt .en .items-table th { text-align: left; font-family: Georgia, "Times New Roman", serif; }
+.receipt .en .store-name { font-size: 1.5em; letter-spacing: .04em; }
+.receipt .en > div { margin-bottom: .5mm; }
+.receipt .en .items-table { margin-top: 2mm; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.receipt .en .items-table th {
+  text-align: left;
+  padding-top: 1.2mm;
+  font-size: .78em;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
 .receipt .en .items-table th.num, .receipt .en .num { text-align: right; padding-left: 1.5mm; }
 .receipt .en td { text-align: left; }
-.receipt .en .desc { word-break: break-word; }
-.receipt .en .totals { display: flex; gap: 2mm; padding: 1mm 0; border-bottom: 1px solid #000; }
-.receipt .en .total-qty { flex: 0 0 35%; }
+.receipt .en .desc { word-break: break-word; font-weight: 600; }
+.receipt .en .totals { display: flex; gap: 2mm; padding: 1.5mm 0; }
+.receipt .en .total-qty { flex: 0 0 35%; font-size: .9em; }
+.receipt .en .totals td { padding: .5mm 0; border: none; }
 .receipt .en .totals table { flex: 1; }
-.receipt .en .net { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.15em; padding: 1mm 0 1mm 15%; border-top: 1px solid #000; margin-top: .6mm; }
-.receipt .en .stars { border-top: 2px dotted #000; margin: 1.5mm 0; }
+.receipt .en .net {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 1mm 0 2mm;
+  padding: 1.8mm 2mm;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.25em;
+  letter-spacing: .03em;
+}
+.receipt .en .stars { border-top: 2px dotted var(--ink); margin: 2mm 0; }
 
 .print-only { display: none; }
 
