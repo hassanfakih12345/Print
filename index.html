@@ -49,7 +49,7 @@
           <label class="full">العنوان <input data-store="address" placeholder="بيروت - الحمرا"></label>
           <label>الرقم الضريبي <input data-store="taxId"></label>
           <label>اسم الكاشير <input data-store="cashier"></label>
-          <label class="full">رسالة أسفل الفاتورة
+          <label class="full">رسالة أسفل الفاتورة (كل سطر لحالو)
             <textarea data-store="footer" rows="2" placeholder="شكراً لزيارتكم!"></textarea>
           </label>
         </div>
@@ -59,6 +59,12 @@
       <details class="card">
         <summary>⚙️ إعدادات الطباعة والعملة</summary>
         <div class="grid">
+          <label>شكل الفاتورة
+            <select data-store="template">
+              <option value="classic">عربي</option>
+              <option value="receipt">إنكليزي (لوغو عالجنب)</option>
+            </select>
+          </label>
           <label>عرض الورق
             <select data-store="paper">
               <option value="80">80 مم</option>
@@ -73,7 +79,23 @@
             </select>
           </label>
           <label>رمز العملة <input data-store="currency" placeholder="$"></label>
-          <label>الضريبة % <input data-store="taxRate" type="number" inputmode="decimal" min="0" step="0.01"></label>
+          <label>الضريبة % (VAT) <input data-store="taxRate" type="number" inputmode="decimal" min="0" step="0.01" placeholder="11"></label>
+          <label>الأسعار
+            <select data-store="pricesIncludeTax">
+              <option value="no">بلا الضريبة (بتنزاد فوقها)</option>
+              <option value="yes">شاملة الضريبة (TTC)</option>
+            </select>
+          </label>
+          <label>تدوير الإجمالي لتحت
+            <select data-store="roundTo">
+              <option value="0">بلا تدوير</option>
+              <option value="1">لأقرب 1</option>
+              <option value="1000">لأقرب 1,000</option>
+              <option value="5000">لأقرب 5,000</option>
+              <option value="10000">لأقرب 10,000</option>
+            </select>
+          </label>
+          <label>ملاحظة الضريبة <input data-store="vatNote" dir="auto" placeholder="*Product is subject to VAT"></label>
           <label>سعر الصرف (اختياري) <input data-store="rate" type="number" inputmode="decimal" min="0" step="any" placeholder="89500"></label>
           <label>عملة ثانية <input data-store="currency2" placeholder="ل.ل"></label>
         </div>
@@ -91,6 +113,7 @@
         <form id="catalog-form" class="catalog-form">
           <input id="catalog-name" placeholder="اسم المنتج" required>
           <input id="catalog-price" type="number" inputmode="decimal" min="0" step="any" placeholder="السعر" required>
+          <label class="vat-toggle"><input type="checkbox" id="catalog-vat" checked> VAT</label>
           <button type="submit" class="primary">حفظ المنتج</button>
         </form>
         <input id="catalog-search" class="catalog-search" placeholder="🔍 فتّش عن منتج">
@@ -130,12 +153,12 @@
       <div class="card">
         <h2>🛒 منتجات الفاتورة</h2>
         <div class="items-head">
-          <span>المنتج</span><span>الكمية</span><span>السعر</span><span>المجموع</span><span></span>
+          <span>المنتج</span><span>الكمية</span><span>السعر</span><span>حسم</span><span>VAT</span><span>المجموع</span><span></span>
         </div>
         <div id="items-body" class="items"></div>
         <datalist id="products-list"></datalist>
         <button id="btn-add" class="secondary add-btn">+ إضافة منتج</button>
-        <p class="hint">المنتجات اللي بتكتبها بالفاتورة بتنحفظ لحالها مع سعرها لما تطبع.</p>
+        <p class="hint">علامة VAT يعني الصنف خاضع للضريبة وبيطلع جنبو * عالفاتورة. المنتجات اللي بتكتبها بالفاتورة بتنحفظ لحالها مع سعرها لما تطبع.</p>
       </div>
     </section>
 

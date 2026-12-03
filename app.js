@@ -12,8 +12,12 @@ const defaultCompany = {
   logo: '',
   paper: '80', fontSize: '12',
   currency: '$', taxRate: '0', rate: '', currency2: 'ل.ل',
+  template: 'classic', // classic: عربي، receipt: إنكليزي بشكل فاتورة الصيدلية
+  pricesIncludeTax: 'no', // yes: الأسعار شاملة الضريبة (TTC)
+  roundTo: '0', // تدوير الإجمالي لتحت، والفرق بينحسب خصم
+  vatNote: '*Product is subject to VAT',
   lastNumber: 0,
-  products: [], // [{ name, price }]
+  products: [], // [{ name, price, vat }]
 };
 
 const storageOk = checkStorage();
@@ -110,9 +114,16 @@ function newInvoice() {
     payment: 'نقداً', paid: '',
     discount: '0', discountType: 'amount',
     notes: '',
-    items: [{ name: '', qty: 1, price: '' }],
+    items: [newItem()],
   };
 }
+
+function newItem(fields = {}) {
+  return { name: '', qty: 1, price: '', disc: '', vat: true, ...fields };
+}
+
+const isVat = (it) => it.vat !== false;
+const lineTotal = (it) => num(it.qty) * num(it.price) - num(it.disc);
 
 const num = (v) => {
   const n = parseFloat(v);
@@ -121,6 +132,8 @@ const num = (v) => {
 
 const fmt = (n) => num(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtInt = (n) => Math.round(num(n)).toLocaleString('en-US');
+// بلا فواصل عشرية اذا الرقم صحيح (متل أسعار الليرة)
+const fmtShort = (n) => num(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -148,17 +161,39 @@ function armButton(btn, label, action) {
   }, 3000));
 }
 
+// الخصم (العام + التدوير) بيتوزع عالأصناف بالنسبة، والضريبة بتنحسب بس عالأصناف الخاضعة إلها
 function totals() {
-  const subtotal = invoice.items.reduce((s, it) => s + num(it.qty) * num(it.price), 0);
-  const discount = invoice.discountType === 'percent'
+  const store = company();
+  const rate = num(store.taxRate);
+  const inclusive = store.pricesIncludeTax === 'yes';
+  const roundTo = num(store.roundTo);
+  const subtotal = invoice.items.reduce((s, it) => s + lineTotal(it), 0);
+  const taxable = invoice.items.filter(isVat).reduce((s, it) => s + lineTotal(it), 0);
+  const qty = invoice.items.reduce((s, it) => s + (it.name.trim() || num(it.price) ? num(it.qty) : 0), 0);
+
+  let discount = invoice.discountType === 'percent'
     ? subtotal * num(invoice.discount) / 100
     : num(invoice.discount);
-  const afterDiscount = Math.max(0, subtotal - discount);
-  const tax = afterDiscount * num(company().taxRate) / 100;
-  const total = afterDiscount + tax;
+  discount = Math.min(discount, Math.max(0, subtotal));
+
+  // k: نسبة الضريبة من الصافي (بعد الخصم)
+  const share = subtotal > 0 ? taxable / subtotal : 0;
+  const k = inclusive ? share * rate / (100 + rate) : share * rate / 100;
+
+  let net = subtotal - discount;
+  let total = inclusive ? net : net * (1 + k);
+  if (roundTo > 0 && total > 0) {
+    const rounded = Math.floor(total / roundTo) * roundTo;
+    // فرق التدوير بينزاد عالخصم، قبل الضريبة
+    discount += inclusive ? total - rounded : (total - rounded) / (1 + k);
+    net = subtotal - discount;
+    total = rounded;
+  }
+  const tax = net * k;
+
   const paid = num(invoice.paid);
   const change = paid > 0 ? paid - total : 0;
-  return { subtotal, discount, tax, total, paid, change };
+  return { subtotal, discount, tax, total, paid, change, qty, inclusive, hasVatItems: taxable > 0 && rate > 0 };
 }
 
 // ===== الشركات =====
@@ -307,12 +342,12 @@ function findProduct(name) {
   return company().products.find((p) => p.name.trim().toLowerCase() === key);
 }
 
-function upsertProduct(name, price) {
+function upsertProduct(name, price, vat = true) {
   name = name.trim();
   if (!name) return;
   const existing = findProduct(name);
-  if (existing) existing.price = num(price);
-  else company().products.push({ name, price: num(price) });
+  if (existing) Object.assign(existing, { price: num(price), vat });
+  else company().products.push({ name, price: num(price), vat });
   company().products.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 }
 
@@ -320,7 +355,7 @@ function onCatalogSubmit(e) {
   e.preventDefault();
   const nameEl = document.getElementById('catalog-name');
   const priceEl = document.getElementById('catalog-price');
-  upsertProduct(nameEl.value, priceEl.value);
+  upsertProduct(nameEl.value, priceEl.value, document.getElementById('catalog-vat').checked);
   persist();
   nameEl.value = '';
   priceEl.value = '';
@@ -340,7 +375,7 @@ function renderCatalog() {
     .forEach(({ p, i }) => {
       const li = document.createElement('li');
       li.innerHTML = `
-        <button type="button" class="pick"><span>${escapeHtml(p.name)}</span><span class="price">${fmt(p.price)} ${cur}</span></button>
+        <button type="button" class="pick"><span>${p.vat !== false ? '*' : ''}${escapeHtml(p.name)}</span><span class="price">${fmt(p.price)} ${cur}</span></button>
         <button type="button" class="del" title="حذف">✕</button>`;
       li.querySelector('.pick').addEventListener('click', () => addToInvoice(p));
       li.querySelector('.del').addEventListener('click', (e) =>
@@ -364,8 +399,9 @@ function addToInvoice(p) {
     same.qty = num(same.qty) + 1;
   } else {
     const empty = invoice.items.find((it) => !it.name.trim() && !num(it.price));
-    if (empty) Object.assign(empty, { name: p.name, qty: 1, price: p.price });
-    else invoice.items.push({ name: p.name, qty: 1, price: p.price });
+    const fields = { name: p.name, qty: 1, price: p.price, vat: p.vat !== false };
+    if (empty) Object.assign(empty, fields);
+    else invoice.items.push(newItem(fields));
   }
   saveDraft();
   renderItems();
@@ -374,7 +410,7 @@ function addToInvoice(p) {
 
 function rememberProducts() {
   invoice.items.forEach((it) => {
-    if (it.name.trim() && num(it.price) > 0) upsertProduct(it.name, it.price);
+    if (it.name.trim() && num(it.price) > 0) upsertProduct(it.name, it.price, isVat(it));
   });
   persist();
   renderCatalog();
@@ -392,19 +428,24 @@ function renderItems() {
       <input list="products-list" data-f="name" placeholder="اسم المنتج" aria-label="اسم المنتج">
       <input type="number" inputmode="decimal" min="0" step="any" data-f="qty" placeholder="الكمية" aria-label="الكمية">
       <input type="number" inputmode="decimal" min="0" step="any" data-f="price" placeholder="السعر" aria-label="السعر">
+      <input type="number" inputmode="decimal" min="0" step="any" data-f="disc" placeholder="حسم" aria-label="حسم على الصنف">
+      <label class="vat-toggle" title="خاضع للضريبة"><input type="checkbox" data-f="vat"> VAT</label>
       <span class="line-total"></span>
       <button type="button" class="del" title="حذف">✕</button>`;
     row.querySelectorAll('[data-f]').forEach((el) => {
       const f = el.dataset.f;
-      el.value = it[f] ?? '';
+      if (el.type === 'checkbox') el.checked = isVat(it);
+      else el.value = it[f] ?? '';
       el.addEventListener('input', () => {
-        it[f] = el.value;
+        it[f] = el.type === 'checkbox' ? el.checked : el.value;
         // تعبئة السعر تلقائياً من المنتجات المحفوظة
         if (f === 'name') {
           const p = findProduct(el.value);
           if (p && !num(it.price)) {
             it.price = p.price;
+            it.vat = p.vat !== false;
             row.querySelector('[data-f="price"]').value = it.price;
+            row.querySelector('[data-f="vat"]').checked = it.vat;
           }
         }
         updateLineTotal(row, it);
@@ -420,7 +461,7 @@ function renderItems() {
     });
     row.querySelector('.del').addEventListener('click', () => {
       invoice.items.splice(i, 1);
-      if (!invoice.items.length) invoice.items.push({ name: '', qty: 1, price: '' });
+      if (!invoice.items.length) invoice.items.push(newItem());
       saveDraft();
       renderItems();
       render();
@@ -431,11 +472,11 @@ function renderItems() {
 }
 
 function updateLineTotal(row, it) {
-  row.querySelector('.line-total').textContent = fmt(num(it.qty) * num(it.price));
+  row.querySelector('.line-total').textContent = fmt(lineTotal(it));
 }
 
 function addItem() {
-  invoice.items.push({ name: '', qty: 1, price: '' });
+  invoice.items.push(newItem());
   saveDraft();
   renderItems();
   const inputs = document.querySelectorAll('#items-body [data-f="name"]');
@@ -445,6 +486,14 @@ function addItem() {
 // ===== الفاتورة =====
 
 function receiptHtml() {
+  return company().template === 'receipt' ? receiptEnglish() : receiptArabic();
+}
+
+function receiptItems() {
+  return invoice.items.filter((it) => it.name.trim() || num(it.price));
+}
+
+function receiptArabic() {
   const store = company();
   const t = totals();
   const cur = escapeHtml(store.currency);
@@ -452,14 +501,17 @@ function receiptHtml() {
   const date = invoice.date ? new Date(invoice.date) : new Date();
   const dateStr = date.toLocaleDateString('en-GB') + ' ' +
     date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const items = invoice.items.filter((it) => it.name.trim() || num(it.price));
+  const items = receiptItems();
+  const showDisc = items.some((it) => num(it.disc));
+  const star = (it) => (t.hasVatItems && isVat(it) ? '*' : '');
 
   const rows = items.map((it) => `
     <tr>
-      <td>${escapeHtml(it.name)}</td>
+      <td>${star(it)}${escapeHtml(it.name)}</td>
       <td class="num">${escapeHtml(it.qty)}</td>
-      <td class="num">${fmt(it.price)}</td>
-      <td class="num">${fmt(num(it.qty) * num(it.price))}</td>
+      <td class="num">${fmtShort(it.price)}</td>
+      ${showDisc ? `<td class="num">${fmtShort(it.disc)}</td>` : ''}
+      <td class="num">${fmtShort(lineTotal(it))}</td>
     </tr>`).join('');
 
   const line = (label, value, cls = '') =>
@@ -483,21 +535,81 @@ function receiptHtml() {
     ${invoice.customerPhone ? line('هاتف الزبون:', `<bdi dir="ltr">${escapeHtml(invoice.customerPhone)}</bdi>`) : ''}
     <hr class="sep">
     <table>
-      <thead><tr><th>الصنف</th><th class="num">كمية</th><th class="num">سعر</th><th class="num">مجموع</th></tr></thead>
+      <thead><tr><th>الصنف</th><th class="num">كمية</th><th class="num">سعر</th>${showDisc ? '<th class="num">حسم</th>' : ''}<th class="num">مجموع</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <hr class="sep">
-    ${line('المجموع:', money(t.subtotal))}
+    ${line(`المجموع (${fmtShort(t.qty)} قطعة):`, money(t.subtotal))}
     ${t.discount ? line('الخصم:', '- ' + money(t.discount)) : ''}
-    ${t.tax ? line(`الضريبة (${escapeHtml(store.taxRate)}%):`, money(t.tax)) : ''}
+    ${t.tax ? line(`الضريبة (${escapeHtml(store.taxRate)}%)${t.inclusive ? ' ضمناً' : ''}:`, money(t.tax)) : ''}
     ${line('الإجمالي:', money(t.total), 'total')}
     ${rate ? line('', `<bdi>${fmtInt(t.total * rate)} ${escapeHtml(store.currency2)}</bdi>`, 'muted') : ''}
+    ${t.hasVatItems && store.vatNote ? `<div class="muted">${escapeHtml(store.vatNote)}</div>` : ''}
     <hr class="sep">
     ${line('طريقة الدفع:', escapeHtml(invoice.payment))}
     ${t.paid ? line('المدفوع:', money(t.paid)) : ''}
     ${t.paid ? line(t.change >= 0 ? 'الباقي:' : 'المتبقي عليه:', money(Math.abs(t.change))) : ''}
     ${invoice.notes ? `<hr class="sep"><div>${escapeHtml(invoice.notes)}</div>` : ''}
     ${store.footer ? `<hr class="sep"><div class="center">${escapeHtml(store.footer).replace(/\n/g, '<br>')}</div>` : ''}
+  `;
+}
+
+// الشكل الإنكليزي: لوغو عالشمال ومعلومات الشركة جنبو، وأعمدة Description / Qty / U.Price / Disc / Total
+function receiptEnglish() {
+  const store = company();
+  const t = totals();
+  const date = invoice.date ? new Date(invoice.date) : new Date();
+  const dateStr = date.toLocaleDateString('en-GB') + ' ' +
+    date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).replace(' ', '');
+  const star = (it) => (t.hasVatItems && isVat(it) ? '*' : '');
+  const rate = num(store.rate);
+
+  const rows = receiptItems().map((it) => `
+    <tr>
+      <td class="desc">${star(it)}${escapeHtml(it.name)}</td>
+      <td class="num">${fmtShort(it.qty)}</td>
+      <td class="num">${fmtShort(it.price)}</td>
+      <td class="num">${fmtShort(it.disc)}</td>
+      <td class="num">${fmtShort(lineTotal(it))}</td>
+    </tr>`).join('');
+
+  const sum = (label, value) => `<tr><td>${label}</td><td class="num">${value}</td></tr>`;
+
+  return `
+    <div class="en">
+      <div class="head">
+        ${store.logo ? `<img class="head-logo" src="${store.logo}" alt="">` : ''}
+        <div class="head-info">
+          ${store.name ? `<div class="store-name">${escapeHtml(store.name)}</div>` : ''}
+          ${store.address ? `<div>${escapeHtml(store.address)}</div>` : ''}
+          ${store.phone ? `<div>Tel. : ${escapeHtml(store.phone)}</div>` : ''}
+          ${store.taxId ? `<div>Vat# ${escapeHtml(store.taxId)}</div>` : ''}
+        </div>
+      </div>
+      ${invoice.customer ? `<div>${escapeHtml(invoice.customer)}</div>` : ''}
+      ${invoice.customerPhone ? `<div>Tel. : ${escapeHtml(invoice.customerPhone)}</div>` : ''}
+      ${store.cashier ? `<div>Served by: ${escapeHtml(store.cashier)}</div>` : ''}
+      <div class="row"><span>No&nbsp;&nbsp;${escapeHtml(invoice.number)}</span><span>${dateStr}</span></div>
+      <table class="items-table">
+        <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">U.Price</th><th class="num">Disc</th><th class="num">Total</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="totals">
+        <div class="total-qty">Total Qty:&nbsp;&nbsp;${fmtShort(t.qty)}</div>
+        <table>
+          ${sum('Total', fmt(t.subtotal))}
+          ${t.discount ? sum('Discount', fmt(t.discount)) : ''}
+          ${t.tax ? sum(`VAT ${escapeHtml(store.taxRate)}%`, fmt(t.tax)) : ''}
+        </table>
+      </div>
+      <div class="net"><span>${t.inclusive ? 'NET TTC' : 'NET'}</span><span>${fmt(t.total)} ${escapeHtml(store.currency)}</span></div>
+      ${rate ? `<div class="row muted"><span></span><span>${fmtInt(t.total * rate)} ${escapeHtml(store.currency2)}</span></div>` : ''}
+      ${t.paid ? `<div class="row"><span>Paid</span><span>${fmt(t.paid)}</span></div>
+        <div class="row"><span>${t.change >= 0 ? 'Change' : 'Balance due'}</span><span>${fmt(Math.abs(t.change))}</span></div>` : ''}
+      ${t.hasVatItems && store.vatNote ? `<div>${escapeHtml(store.vatNote)}</div>` : ''}
+      ${invoice.notes ? `<div>${escapeHtml(invoice.notes)}</div>` : ''}
+      ${store.footer ? `<div class="stars"></div><div class="center">${escapeHtml(store.footer).replace(/\n/g, '<br>')}</div><div class="stars"></div>` : ''}
+    </div>
   `;
 }
 
@@ -510,6 +622,7 @@ function render() {
   for (const id of ['receipt', 'print-area']) {
     const el = document.getElementById(id);
     el.innerHTML = html;
+    el.dir = store.template === 'receipt' ? 'ltr' : 'rtl';
     el.style.setProperty('--w', width);
     el.style.fontSize = fontSize;
   }
