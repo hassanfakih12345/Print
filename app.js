@@ -603,7 +603,7 @@ function receiptEnglish() {
           ${t.tax ? sum(`VAT ${escapeHtml(store.taxRate)}%`, fmt(t.tax)) : ''}
         </table>
       </div>
-      <div class="net"><span>${t.inclusive ? 'NET TTC' : 'NET'}</span><span>${fmt(t.total)} ${escapeHtml(store.currency)}</span></div>
+      <div class="net"><span>${fmt(t.total)} ${escapeHtml(store.currency)}</span></div>
       ${rate ? `<div class="row muted"><span></span><span>${fmtInt(t.total * rate)} ${escapeHtml(store.currency2)}</span></div>` : ''}
       ${t.paid ? `<div class="row"><span>Paid</span><span>${fmt(t.paid)}</span></div>
         <div class="row"><span>${t.change >= 0 ? 'Change' : 'Balance due'}</span><span>${fmt(Math.abs(t.change))}</span></div>` : ''}

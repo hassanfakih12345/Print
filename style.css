@@ -411,7 +411,7 @@ button.armed { background: var(--danger) !important; color: #fff !important; bor
 .receipt .en .totals table { flex: 1; }
 .receipt .en .net {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: baseline;
   margin: 1mm 0 2mm;
   padding: 1.8mm 2mm;
